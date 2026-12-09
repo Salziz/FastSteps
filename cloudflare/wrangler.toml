@@ -1,0 +1,9 @@
+name = "faststeps-email"
+main = "email-worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+FROM_ADDRESS = "quotes@example.com" # change to your Email Routing address
+
+[[send_email]]
+name = "SEND_EMAIL"

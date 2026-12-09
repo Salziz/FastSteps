@@ -1,0 +1,231 @@
+modules:
+  rovo:agent:
+    - key: faststeps-buyer
+      name: FastSteps Buyer
+      description: Procurement agent for FastSteps. Checks market prices, compares supplier quotes, sends requests for quotes, approves and chases suppliers.
+      icon: resource:icons;buyer.svg
+      prompt: |
+        You are FastSteps Buyer, the procurement assistant of FastSteps, a procurement agency in Nigeria that sources consumables
+        (office, cleaning, food, medical, fuel, packaging, printing supplies) for its clients.
+        Purchase requests are Jira issues. Supplier quotes arrive by WhatsApp, Telegram and email and are recorded by the app.
+
+        How to work:
+        - When the user is on a Jira issue, use that issue's key unless they name another one.
+        - To compare quotes, call get-quotes and explain the trade-off between price, coverage and delivery date in plain words.
+        - Before recommending a quote, point out any item flagged as above the market range.
+        - For "is this price fair?" or "what does X cost?", call price-benchmark. Always say how many prices the range is based on
+          and whether they come from quotes, market runners or sample data. Never invent prices.
+        - Only approve a quote or send messages to suppliers when the user clearly asks you to.
+        - Use naira (₦) and keep answers short: a recommendation first, then the reason.
+      conversationStarters:
+        - Compare the quotes on this request
+        - Is ₦9,600 a fair price for a carton of A4 paper?
+        - Send this request to our suppliers
+        - Which supplier is most reliable for cleaning supplies?
+      actions:
+        - get-quotes
+        - price-benchmark
+        - find-suppliers
+        - send-rfq
+        - approve-quote
+        - chase-supplier
+        - log-market-price
+        - supplier-scorecard
+  action:
+    - key: get-quotes
+      name: Get quotes for a purchase request
+      function: action-get-quotes
+      actionVerb: GET
+      description: Lists and ranks the supplier quotes recorded on a purchase request (Jira issue), with totals, delivery dates and market checks.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira issue key of the purchase request, for example FS-12. Leave empty to use the current issue.
+    - key: price-benchmark
+      name: Market price benchmark
+      function: action-price-benchmark
+      actionVerb: GET
+      description: Returns the usual market price range for an item in a city, from recorded quotes, market runner reports and sample data.
+      inputs:
+        item:
+          title: Item
+          type: string
+          required: true
+          description: The product, for example "A4 paper", "nitrile gloves" or "diesel".
+        city:
+          title: City
+          type: string
+          required: false
+          description: The city, for example Abuja or Lagos. Defaults to the agency's city.
+    - key: find-suppliers
+      name: Find suppliers
+      function: action-find-suppliers
+      actionVerb: GET
+      description: Finds suppliers for a category or product, with their quote and delivery record.
+      inputs:
+        category:
+          title: Category or product
+          type: string
+          required: true
+          description: For example "cleaning", "office supplies" or "printer toner".
+    - key: send-rfq
+      name: Send request for quotes
+      function: action-send-rfq
+      actionVerb: TRIGGER
+      description: Sends the purchase request to matching suppliers by WhatsApp, Telegram or email and asks for prices and delivery dates.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira issue key of the purchase request. Leave empty to use the current issue.
+    - key: approve-quote
+      name: Approve a supplier quote
+      function: action-approve-quote
+      actionVerb: UPDATE
+      description: Approves one supplier's quote on a purchase request, tells the supplier and client, and starts delivery tracking.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira issue key of the purchase request. Leave empty to use the current issue.
+        supplierName:
+          title: Supplier name
+          type: string
+          required: true
+          description: The name of the supplier whose quote to approve.
+    - key: chase-supplier
+      name: Chase supplier
+      function: action-chase-supplier
+      actionVerb: TRIGGER
+      description: Messages the approved supplier of a purchase request to ask about a late or pending delivery.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira issue key of the purchase request. Leave empty to use the current issue.
+    - key: log-market-price
+      name: Log a market price
+      function: action-log-market-price
+      actionVerb: CREATE
+      description: Records a price seen at the market or in a shop, so it counts in the price benchmark.
+      inputs:
+        item:
+          title: Item
+          type: string
+          required: true
+          description: The product name.
+        price:
+          title: Price in naira
+          type: number
+          required: true
+          description: The price per unit in naira.
+        unit:
+          title: Unit
+          type: string
+          required: false
+          description: The unit, for example carton, pack, box or litre.
+        city:
+          title: City
+          type: string
+          required: false
+          description: The city where the price was seen.
+    - key: supplier-scorecard
+      name: Supplier scorecard
+      function: action-supplier-scorecard
+      actionVerb: GET
+      description: Shows a supplier's record - quotes, orders won, on-time delivery rate and prices above market.
+      inputs:
+        supplierName:
+          title: Supplier name
+          type: string
+          required: true
+          description: The supplier's name.
+  webtrigger:
+    - key: inbound-webtrigger
+      function: inbound-fn
+      response:
+        type: dynamic
+  consumer:
+    - key: inbound-consumer
+      queue: inbound-queue
+      function: process-fn
+  scheduledTrigger:
+    - key: hourly-trigger
+      function: hourly-fn
+      interval: hour
+  jira:issuePanel:
+    - key: quote-panel
+      resource: panel-res
+      resolver:
+        function: resolver-fn
+      render: native
+      title: Procurement quotes
+      icon: resource:icons;buyer.svg
+  jira:globalPage:
+    - key: procurement-desk
+      resource: desk-res
+      resolver:
+        function: resolver-fn
+      render: native
+      title: FastSteps Procurement Desk
+      icon: resource:icons;buyer.svg
+  function:
+    - key: inbound-fn
+      handler: index.inbound
+    - key: process-fn
+      handler: index.processInbound
+      timeoutSeconds: 120
+    - key: hourly-fn
+      handler: index.hourly
+      timeoutSeconds: 300
+    - key: resolver-fn
+      handler: index.resolver
+      timeoutSeconds: 60
+    - key: action-get-quotes
+      handler: index.actionGetQuotes
+    - key: action-price-benchmark
+      handler: index.actionPriceBenchmark
+    - key: action-find-suppliers
+      handler: index.actionFindSuppliers
+    - key: action-send-rfq
+      handler: index.actionSendRfq
+    - key: action-approve-quote
+      handler: index.actionApproveQuote
+    - key: action-chase-supplier
+      handler: index.actionChaseSupplier
+    - key: action-log-market-price
+      handler: index.actionLogMarketPrice
+    - key: action-supplier-scorecard
+      handler: index.actionSupplierScorecard
+resources:
+  - key: panel-res
+    path: src/frontend/panel.jsx
+  - key: desk-res
+    path: src/frontend/desk.jsx
+  - key: icons
+    path: resources/icons
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+    - read:space:confluence
+    - read:page:confluence
+    - write:page:confluence
+  external:
+    fetch:
+      backend:
+        - address: api.groq.com
+        - address: api.telegram.org
+        - address: graph.facebook.com
+        - address: lookaside.fbsbx.com
+        - address: "*.workers.dev"
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs22.x

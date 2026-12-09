@@ -1,0 +1,26 @@
+{
+  "name": "faststeps-procurement-desk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Atlassian Forge app: WhatsApp, Telegram and email quotes become Jira procurement work, with a Rovo buyer agent and a market price benchmark.",
+  "license": "MIT",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "validate": "node scripts/validate-manifest.js"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/bridge": "^7.5.0",
+    "@forge/events": "^3.0.12",
+    "@forge/kvs": "^2.1.4",
+    "@forge/react": "^12.6.1",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.3.1"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "js-yaml": "^4.1.0",
+    "@forge/manifest": "^13.10.0"
+  }
+}
