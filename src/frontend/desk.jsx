@@ -14,14 +14,14 @@ const Desk = () => {
   const [sup, setSup] = useState({ name: '', city: 'Abuja', whatsapp: '', telegram: '', email: '', categories: [] });
   const [cfg, setCfg] = useState(null);
 
-  const load = async () => { const r = await invoke('desk'); setD(r); setCfg(r.config); };
+  const load = async () => { const r = await invoke('desk'); setCfg((c) => c || r.config); setD(r); };
   useEffect(() => { load(); }, []);
   const act = async (name, payload, done) => {
     setBusy(true); setNote(null);
     try { const r = await invoke(name, payload); setNote({ ok: true, text: done(r) }); } catch (e) { setNote({ ok: false, text: e.message }); }
     await load(); setBusy(false);
   };
-  if (!d) return <Spinner label="Loading desk" />;
+  if (!d || !cfg) return <Spinner label="Loading desk" />;
 
   const msgRows = d.messages.map((m, i) => ({ key: `m${i}`, cells: [
     { key: 't', content: String(m.receivedAt || '').slice(5, 16).replace('T', ' ') },
