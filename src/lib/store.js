@@ -17,7 +17,13 @@ async function list(prefix, max = 500) {
 
 const DEFAULT_CONFIG = { projectKey: 'FS', issueType: 'Task', spaceKey: '', city: 'Abuja', agencyName: 'FastSteps' };
 
+// Forge KVS keys allow only letters, digits, : . _ - # and spaces, so emails and other ids are escaped.
+const safe = (s) => String(s).replace(/[^a-zA-Z0-9:._#-]/g, (c) => `_${c.charCodeAt(0).toString(16)}_`);
+const contactKey = (channel, senderId) => `contact:${channel}:${safe(senderId)}`;
+
 module.exports = {
+  safe,
+  contactKey,
   get: (k) => kvs.get(k),
   set: (k, v) => kvs.set(k, v),
   del: (k) => kvs.delete(k),

@@ -153,7 +153,7 @@ resolver.define('desk', async () => {
 resolver.define('saveConfig', async ({ payload }) => store.saveConfig(payload));
 resolver.define('saveSupplier', async ({ payload }) => svc.saveSupplier(payload));
 resolver.define('deleteSupplier', async ({ payload }) => { await store.del(`supplier:${payload.id}`); return true; });
-resolver.define('addRunner', async ({ payload }) => { await store.set(`contact:${payload.channel}:${payload.senderId}`, { role: 'runner', refId: payload.name }); return true; });
+resolver.define('addRunner', async ({ payload }) => { await store.set(store.contactKey(payload.channel, payload.senderId), { role: 'runner', refId: payload.name }); return true; });
 // Lets judges try the full flow without a phone: runs the same pipeline as a real message.
 resolver.define('simulate', async ({ payload }) => {
   const [m] = normalize('demo', payload);

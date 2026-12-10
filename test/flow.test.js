@@ -11,7 +11,7 @@ let issueN = 0;
 const fakeKvs = {
   kvs: {
     get: async (k) => db.get(k),
-    set: async (k, v) => { db.set(k, JSON.parse(JSON.stringify(v))); },
+    set: async (k, v) => { if (!/^(?!\s+$)[a-zA-Z0-9:._\s\-#]+$/.test(k)) throw new Error(`INVALID_KEY ${k}`); db.set(k, JSON.parse(JSON.stringify(v))); },
     delete: async (k) => { db.delete(k); },
     query: () => {
       let prefix = '';
@@ -91,7 +91,9 @@ test('full procurement flow', async () => {
   assert.equal(sc.delivered, 1);
   assert.equal(sc.onTimeRate, 0);
 
-  const runner = await (async () => { await store.set('contact:whatsapp:2348099999999', { role: 'runner', refId: 'Sani' }); return send('whatsapp', '2348099999999', 'Sani', 'Wuse market: A4 paper 9,700 per carton'); })();
+  const runner = await (async () => { await store.set(store.contactKey('whatsapp', '2348099999999'), { role: 'runner', refId: 'Sani' }); return send('whatsapp', '2348099999999', 'Sani', 'Wuse market: A4 paper 9,700 per carton'); })();
   assert.match(runner.result, /logged 1 market price/);
+  const em = await send('email', 'sales@garki-demo.ng', 'Garki General Stores', 'Re: FS-1 A4 paper 9,750 per carton, tissue 4,350 per pack, gloves 6,900 per box. Delivery Monday.');
+  assert.equal(em.status, 'done', em.error);
   assert.ok(calls.sent.length > 5);
 });

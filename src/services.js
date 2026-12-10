@@ -13,7 +13,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 // ---------- contacts and suppliers ----------
 async function contactFor(channel, senderId) {
-  return store.get(`contact:${channel}:${senderId}`);
+  return store.get(store.contactKey(channel, senderId));
 }
 
 async function listSuppliers() { return store.list('supplier:'); }
@@ -22,9 +22,9 @@ async function saveSupplier(s) {
   const id = s.id || slugify(s.name);
   const supplier = { id, name: s.name, city: s.city || '', categories: s.categories || [], whatsapp: s.whatsapp || '', telegram: s.telegram || '', email: (s.email || '').toLowerCase(), notes: s.notes || '' };
   await store.set(`supplier:${id}`, supplier);
-  if (supplier.whatsapp) await store.set(`contact:whatsapp:${supplier.whatsapp.replace(/\D/g, '')}`, { role: 'supplier', refId: id });
-  if (supplier.telegram) await store.set(`contact:telegram:${supplier.telegram}`, { role: 'supplier', refId: id });
-  if (supplier.email) await store.set(`contact:email:${supplier.email}`, { role: 'supplier', refId: id });
+  if (supplier.whatsapp) await store.set(store.contactKey('whatsapp', supplier.whatsapp.replace(/\D/g, '')), { role: 'supplier', refId: id });
+  if (supplier.telegram) await store.set(store.contactKey('telegram', supplier.telegram), { role: 'supplier', refId: id });
+  if (supplier.email) await store.set(store.contactKey('email', supplier.email), { role: 'supplier', refId: id });
   return supplier;
 }
 
@@ -264,7 +264,7 @@ async function processMessage(m) {
       }
     } else if (a.type === 'client_request' && a.items.length) {
       const req = await createRequest({ clientName: m.senderName, channel: m.channel, chatId: m.chatId, items: a.items, neededBy: a.neededBy, city: a.city, sourceText: m.text });
-      if (!contact) await store.set(`contact:${m.channel}:${m.senderId}`, { role: 'client', refId: m.senderName });
+      if (!contact) await store.set(store.contactKey(m.channel, m.senderId), { role: 'client', refId: m.senderName });
       log.result = `created ${req.issueKey}`;
       log.issueKey = req.issueKey;
       await msg.send(m.channel, m.chatId, `Thanks ${m.senderName}, we have your request (${req.issueKey}, ${req.items.length} item(s)). We'll come back with the best quote.`);
