@@ -13,9 +13,9 @@ function quantile(sorted, q) {
 // observations: [{ item, city, unitPrice, unit, source, at }]
 // Picks observations for the same item (fuzzy name match), prefers the same city,
 // keeps the last `days` days, and returns a range.
-function benchmark(observations, { item, city, unit, days = 60, now = Date.now() } = {}) {
+function benchmark(observations, { item, city, unit, days = 60, now = Date.now(), excludeSupplier = null } = {}) {
   const cutoff = now - days * 864e5;
-  const sameItem = observations.filter((o) => similarity(o.item, item) >= 0.5 && (!unit || !o.unit || o.unit === unit) && Date.parse(o.at) >= cutoff);
+  const sameItem = observations.filter((o) => (!excludeSupplier || o.supplierId !== excludeSupplier) && similarity(o.item, item) >= 0.5 && (!unit || !o.unit || o.unit === unit) && Date.parse(o.at) >= cutoff);
   const local = city ? sameItem.filter((o) => (o.city || '').toLowerCase() === city.toLowerCase()) : sameItem;
   const use = local.length >= 3 ? local : sameItem;
   if (!use.length) return null;
@@ -40,8 +40,9 @@ function benchmark(observations, { item, city, unit, days = 60, now = Date.now()
 // 'high' if well above the usual range, 'good' if below it, 'fair' inside, null if no benchmark.
 function judge(unitPrice, bm) {
   if (!bm || bm.n < 2 || unitPrice == null) return null;
-  if (unitPrice > bm.high * 1.1) return 'high';
-  if (unitPrice < bm.low * 0.95) return 'good';
+  // Above the usual range AND clearly above the middle price, so tight ranges don't flag small differences.
+  if (unitPrice > bm.high && unitPrice > bm.median * 1.12) return 'high';
+  if (unitPrice < bm.low && unitPrice < bm.median * 0.92) return 'good';
   return 'fair';
 }
 

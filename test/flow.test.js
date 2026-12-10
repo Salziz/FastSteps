@@ -74,6 +74,9 @@ test('full procurement flow', async () => {
   assert.equal(cmp.best.supplierName, 'CleanPro Hygiene');
   const wuse = cmp.quotes.find((q) => q.supplierName === 'Wuse Office Mart');
   assert.equal(wuse.lines.find((l) => /gloves/i.test(l.name)).verdict, 'high'); // 7,900 vs ~6,500 market
+  const cp = cmp.quotes.find((q) => q.supplierName === 'CleanPro Hygiene');
+  assert.equal(cp.lines.find((l) => /gloves/i.test(l.name)).verdict, 'fair');
+  assert.ok(cmp.split && cmp.split.saving > 0);
 
   const ap = await svc.approveQuote('FS-1', 'CleanPro Hygiene');
   assert.equal(ap.supplier, 'CleanPro Hygiene');

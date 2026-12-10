@@ -44,18 +44,21 @@ function reach(s) {
 }
 
 // ---------- prices ----------
-async function addPrice({ item, unit, unitPrice, city, source, ref }) {
+// Supplier prices: one current price per supplier and item (a new quote replaces the old one),
+// so repeated quotes don't skew the benchmark. Market runner prices are kept as separate sightings.
+async function addPrice({ item, unit, unitPrice, city, source, ref, supplierId }) {
   if (!item || !unitPrice) return null;
-  const o = { item, unit: unit || null, unitPrice: Number(unitPrice), city: city || (await store.config()).city, source, ref: ref || null, at: store.stamp() };
-  await store.set(store.tkey(`price:${slugify(item).slice(0, 30)}`, source), o);
+  const o = { item, unit: unit || null, unitPrice: Number(unitPrice), city: city || (await store.config()).city, source, ref: ref || null, supplierId: supplierId || null, at: store.stamp() };
+  const base = `price:${slugify(item).slice(0, 30)}`;
+  await store.set(supplierId ? `${base}:sup-${store.safe(supplierId)}` : store.tkey(base, source), o);
   return o;
 }
 
 async function allPrices() { return store.list('price:', 5000); }
 
-async function priceBenchmark(item, city, unit) {
+async function priceBenchmark(item, city, unit, excludeSupplier) {
   const obs = await allPrices();
-  return benchmark(obs, { item, city: city || (await store.config()).city, unit });
+  return benchmark(obs, { item, city: city || (await store.config()).city, unit, excludeSupplier });
 }
 
 // ---------- requests and quotes ----------
@@ -126,9 +129,9 @@ async function recordQuote({ issueKey, supplier, lines, deliveryDate, channel, r
   const { total, covered, of } = quoteTotal(request.items, matched);
   const withBm = [];
   for (const l of matched) {
-    const bm = l.unitPrice ? await priceBenchmark(l.requestItem || l.name, request.city, l.unit) : null;
+    const bm = l.unitPrice ? await priceBenchmark(l.requestItem || l.name, request.city, l.unit, supplier.id) : null;
     withBm.push({ ...l, benchmark: bm ? { low: bm.low, median: bm.median, high: bm.high, n: bm.n } : null, verdict: judge(l.unitPrice, bm) });
-    if (l.unitPrice) await addPrice({ item: l.requestItem || l.name, unit: l.unit, unitPrice: l.unitPrice, city: request.city, source: 'network', ref: issueKey });
+    if (l.unitPrice) await addPrice({ item: l.requestItem || l.name, unit: l.unit, unitPrice: l.unitPrice, city: request.city, source: 'network', ref: issueKey, supplierId: supplier.id });
   }
   const quote = { id: `${supplier.id}`, issueKey, supplierId: supplier.id, supplierName: supplier.name, lines: withBm, total, covered, of, deliveryDate: deliveryDate || null, channel, raw: String(raw || '').slice(0, 2000), at: store.stamp() };
   await store.set(`quote:${issueKey}:${supplier.id}`, quote);
@@ -259,7 +262,7 @@ async function processMessage(m) {
         log.result = `quote recorded on ${issueKey}`;
         await msg.send(m.channel, m.chatId, `Thank you ${supplier.name}. Your quote for ${issueKey} is recorded: ${formatNaira(q.total)} for ${q.covered} of ${q.of} items.`);
       } else {
-        for (const l of lines) await addPrice({ item: l.name, unit: l.unit, unitPrice: l.unitPrice, city: a.city, source: 'network' });
+        for (const l of lines) await addPrice({ item: l.name, unit: l.unit, unitPrice: l.unitPrice, city: a.city, source: 'network', supplierId: supplier.id });
         log.result = lines.length ? 'prices saved, no open request matched' : 'supplier message, nothing to record';
       }
     } else if (a.type === 'client_request' && a.items.length) {
@@ -309,7 +312,29 @@ async function publishConfluence() {
   return { pages: 1 + suppliers.length };
 }
 
+// Clears test activity (messages, requests, quotes, deliveries, supplier prices). Keeps suppliers,
+// settings and sample prices. Jira issues are not deleted.
+async function resetActivity() {
+  const { kvs, WhereConditions } = require('@forge/kvs');
+  let n = 0;
+  for (const prefix of ['msg:', 'request:', 'quote:', 'delivery:', 'openrfq:', 'price:']) {
+    let cursor;
+    do {
+      let q = kvs.query().where('key', WhereConditions.beginsWith(prefix)).limit(100);
+      if (cursor) q = q.cursor(cursor);
+      const page = await q.getMany();
+      for (const r of page.results) {
+        if (prefix === 'price:' && r.value && r.value.source === 'sample') continue;
+        await kvs.delete(r.key); n += 1;
+      }
+      cursor = page.nextCursor;
+    } while (cursor);
+  }
+  return { removed: n };
+}
+
 module.exports = {
+  resetActivity,
   contactFor, listSuppliers, saveSupplier, findSupplierByName, addPrice, allPrices, priceBenchmark,
   getRequest, listQuotes, createRequest, requestFromIssue, sendRfq, recordQuote, compareQuotes, approveQuote,
   markDelivered, chase, chaseOverdue, scorecard, processMessage, publishConfluence, today,

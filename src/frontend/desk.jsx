@@ -140,6 +140,7 @@ const Desk = () => {
                 <Button appearance="primary" isDisabled={busy} onClick={() => act('saveConfig', { agencyName: cfg.agencyName, projectKey: cfg.projectKey, issueType: cfg.issueType, spaceKey: cfg.spaceKey, city: cfg.city }, () => 'Settings saved')}>Save settings</Button>
                 <Button isDisabled={busy} onClick={() => act('seedDemo', {}, (r) => `Loaded ${r.prices} sample prices and ${r.suppliers} demo suppliers`)}>Load demo data</Button>
                 <Button isDisabled={busy || !cfg.spaceKey} onClick={() => act('publish', {}, (r) => `Published ${r.pages} Confluence page(s)`)}>Publish to Confluence now</Button>
+                <Button appearance="subtle" isDisabled={busy} onClick={() => act('resetActivity', {}, (r) => `Cleared ${r.removed} test records. Old Jira issues are untouched; delete them in Jira if you like.`)}>Clear test activity</Button>
               </Inline>
             </Stack>
           </Box>

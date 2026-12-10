@@ -160,6 +160,7 @@ resolver.define('simulate', async ({ payload }) => {
   return svc.processMessage(m);
 });
 resolver.define('seedDemo', async () => seed.run(svc, store));
+resolver.define('resetActivity', async () => svc.resetActivity());
 resolver.define('publish', async () => svc.publishConfluence());
 
 exports.resolver = resolver.getDefinitions();
