@@ -18,9 +18,15 @@ async function contactFor(channel, senderId) {
 
 async function listSuppliers() { return store.list('supplier:'); }
 
+// Telegram chat IDs are numbers (groups start with -). Drops anything else typed, e.g. "ID 123".
+function tgId(v) {
+  const m = String(v || '').match(/-?\d{5,}/);
+  return m ? m[0] : '';
+}
+
 async function saveSupplier(s) {
   const id = s.id || slugify(s.name);
-  const supplier = { id, name: s.name, city: s.city || '', categories: s.categories || [], whatsapp: s.whatsapp || '', telegram: s.telegram || '', email: (s.email || '').toLowerCase(), notes: s.notes || '' };
+  const supplier = { id, name: s.name, city: s.city || '', categories: s.categories || [], whatsapp: s.whatsapp || '', telegram: tgId(s.telegram), email: (s.email || '').toLowerCase(), notes: s.notes || '' };
   await store.set(`supplier:${id}`, supplier);
   if (supplier.whatsapp) await store.set(store.contactKey('whatsapp', supplier.whatsapp.replace(/\D/g, '')), { role: 'supplier', refId: id });
   if (supplier.telegram) await store.set(store.contactKey('telegram', supplier.telegram), { role: 'supplier', refId: id });
@@ -42,7 +48,7 @@ function reach(s) {
   const env = process.env;
   const opts = [
     s.whatsapp && ['whatsapp', s.whatsapp.replace(/\D/g, ''), !!(env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_ID)],
-    s.telegram && ['telegram', String(s.telegram).trim(), !!env.TELEGRAM_BOT_TOKEN],
+    s.telegram && ['telegram', tgId(s.telegram) || String(s.telegram).trim(), !!env.TELEGRAM_BOT_TOKEN],
     s.email && ['email', s.email, !!env.EMAIL_SEND_URL],
   ].filter(Boolean);
   const pick = opts.find((o) => o[2]) || opts[0];
