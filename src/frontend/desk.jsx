@@ -75,7 +75,7 @@ const Desk = () => {
               <Label labelFor="sim-text">Message</Label>
               <TextArea id="sim-text" value={sim.text} onChange={(e) => setSim({ ...sim, text: val(e) })} />
               <Inline space="space.100">
-                <Button appearance="primary" isDisabled={busy} onClick={() => act('simulate', sim, (r) => `${r.analysis ? `Read as ${r.analysis.type.replace('_', ' ')} (${r.analysis.engine}). ` : ''}${r.result || r.error || ''}`)}>Send test message</Button>
+                <Button appearance="primary" isDisabled={busy} onClick={() => act('simulate', sim, (r) => `${r.analysis ? `Read as ${r.analysis.type.replace('_', ' ')} (${r.analysis.engine}). ${r.analysis.aiError ? `AI error: ${r.analysis.aiError}. ` : ''}` : ''}${r.result || r.error || ''}`)}>Send test message</Button>
                 <Button isDisabled={busy} onClick={() => setSim({ channel: 'whatsapp', senderId: '2348000000001', senderName: 'Wuse Office Mart', text: 'Good afternoon. A4 paper 9,600 per carton, tissue 4,400 per pack, gloves 7,900 per box. We can deliver Friday.' })}>Example supplier quote</Button>
                 <Button isDisabled={busy} onClick={() => setSim({ channel: 'telegram', senderId: '900000002', senderName: 'CleanPro Hygiene', text: 'Tissue 4,300/pack, nitrile gloves 6,400/box. Delivery tomorrow.' })}>Second quote</Button>
               </Inline>

@@ -238,7 +238,7 @@ async function processMessage(m) {
     const contact = await contactFor(m.channel, m.senderId);
     const role = contact && contact.role;
     const a = await ai.analyzeMessage({ text: m.text, roleHint: role });
-    log.analysis = { type: a.type, items: a.items, engine: a.engine, summary: a.summary };
+    log.analysis = { type: a.type, items: a.items, engine: a.engine, summary: a.summary, aiError: a.aiError || null };
 
     if (role === 'runner' || a.type === 'market_price') {
       const saved = [];
