@@ -65,7 +65,7 @@ const QuotePanel = () => {
         </SectionMessage>
       ) : null}
       {delivery ? <Text>{delivery.delivered ? `Delivered ${delivery.deliveredOn} (${delivery.onTime ? 'on time' : 'late'}).` : `Delivery promised ${delivery.promisedDate || 'with no date'} by ${delivery.supplierName}.${delivery.chaseCount ? ` Chased ${delivery.chaseCount} time(s).` : ''}`}</Text> : null}
-      <Inline space="space.100">
+      <Inline space="space.100" shouldWrap>
         {request.status === 'collecting quotes' ? <Button appearance="primary" isDisabled={!!busy} onClick={() => run('sendRfq', 'rfq')}>Send request for quotes</Button> : null}
         {delivery && !delivery.delivered ? <Button isDisabled={!!busy} onClick={() => run('chase', 'chase')}>Chase supplier</Button> : null}
         {delivery && !delivery.delivered ? <Button isDisabled={!!busy} onClick={() => run('delivered', 'delivered')}>Mark delivered</Button> : null}
