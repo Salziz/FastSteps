@@ -34,7 +34,7 @@ modules:
   action:
     - key: get-quotes
       name: Get quotes for a purchase request
-      function: action-get-quotes
+      function: act-get-quotes
       actionVerb: GET
       description: Lists and ranks the supplier quotes recorded on a purchase request (Jira issue), with totals, delivery dates and market checks.
       inputs:
@@ -45,7 +45,7 @@ modules:
           description: The Jira issue key of the purchase request, for example FS-12. Leave empty to use the current issue.
     - key: price-benchmark
       name: Market price benchmark
-      function: action-price-benchmark
+      function: act-price-benchmark
       actionVerb: GET
       description: Returns the usual market price range for an item in a city, from recorded quotes, market runner reports and sample data.
       inputs:
@@ -61,7 +61,7 @@ modules:
           description: The city, for example Abuja or Lagos. Defaults to the agency's city.
     - key: find-suppliers
       name: Find suppliers
-      function: action-find-suppliers
+      function: act-find-suppliers
       actionVerb: GET
       description: Finds suppliers for a category or product, with their quote and delivery record.
       inputs:
@@ -72,7 +72,7 @@ modules:
           description: For example "cleaning", "office supplies" or "printer toner".
     - key: send-rfq
       name: Send request for quotes
-      function: action-send-rfq
+      function: act-send-rfq
       actionVerb: TRIGGER
       description: Sends the purchase request to matching suppliers by WhatsApp, Telegram or email and asks for prices and delivery dates.
       inputs:
@@ -83,7 +83,7 @@ modules:
           description: The Jira issue key of the purchase request. Leave empty to use the current issue.
     - key: approve-quote
       name: Approve a supplier quote
-      function: action-approve-quote
+      function: act-approve-quote
       actionVerb: UPDATE
       description: Approves one supplier's quote on a purchase request, tells the supplier and client, and starts delivery tracking.
       inputs:
@@ -99,7 +99,7 @@ modules:
           description: The name of the supplier whose quote to approve.
     - key: chase-supplier
       name: Chase supplier
-      function: action-chase-supplier
+      function: act-chase-supplier
       actionVerb: TRIGGER
       description: Messages the approved supplier of a purchase request to ask about a late or pending delivery.
       inputs:
@@ -110,7 +110,7 @@ modules:
           description: The Jira issue key of the purchase request. Leave empty to use the current issue.
     - key: log-market-price
       name: Log a market price
-      function: action-log-market-price
+      function: act-log-price
       actionVerb: CREATE
       description: Records a price seen at the market or in a shop, so it counts in the price benchmark.
       inputs:
@@ -136,7 +136,7 @@ modules:
           description: The city where the price was seen.
     - key: supplier-scorecard
       name: Supplier scorecard
-      function: action-supplier-scorecard
+      function: act-scorecard
       actionVerb: GET
       description: Shows a supplier's record - quotes, orders won, on-time delivery rate and prices above market.
       inputs:
@@ -185,22 +185,21 @@ modules:
       timeoutSeconds: 300
     - key: resolver-fn
       handler: index.resolver
-      timeoutSeconds: 60
-    - key: action-get-quotes
+    - key: act-get-quotes
       handler: index.actionGetQuotes
-    - key: action-price-benchmark
+    - key: act-price-benchmark
       handler: index.actionPriceBenchmark
-    - key: action-find-suppliers
+    - key: act-find-suppliers
       handler: index.actionFindSuppliers
-    - key: action-send-rfq
+    - key: act-send-rfq
       handler: index.actionSendRfq
-    - key: action-approve-quote
+    - key: act-approve-quote
       handler: index.actionApproveQuote
-    - key: action-chase-supplier
+    - key: act-chase-supplier
       handler: index.actionChaseSupplier
-    - key: action-log-market-price
+    - key: act-log-price
       handler: index.actionLogMarketPrice
-    - key: action-supplier-scorecard
+    - key: act-scorecard
       handler: index.actionSupplierScorecard
 resources:
   - key: panel-res
