@@ -36,11 +36,17 @@ async function findSupplierByName(name) {
 }
 
 // Preferred channel to reach a supplier.
+// Prefers a channel the app is set up to send on, so a supplier with both a
+// WhatsApp number and a Telegram ID is reached on whichever one works.
 function reach(s) {
-  if (s.whatsapp) return ['whatsapp', s.whatsapp.replace(/\D/g, '')];
-  if (s.telegram) return ['telegram', s.telegram];
-  if (s.email) return ['email', s.email];
-  return [null, null];
+  const env = process.env;
+  const opts = [
+    s.whatsapp && ['whatsapp', s.whatsapp.replace(/\D/g, ''), !!(env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_ID)],
+    s.telegram && ['telegram', String(s.telegram).trim(), !!env.TELEGRAM_BOT_TOKEN],
+    s.email && ['email', s.email, !!env.EMAIL_SEND_URL],
+  ].filter(Boolean);
+  const pick = opts.find((o) => o[2]) || opts[0];
+  return pick ? [pick[0], pick[1]] : [null, null];
 }
 
 // ---------- prices ----------
