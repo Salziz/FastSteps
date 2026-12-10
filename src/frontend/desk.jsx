@@ -26,7 +26,7 @@ const Desk = () => {
   const msgRows = d.messages.map((m, i) => ({ key: `m${i}`, cells: [
     { key: 't', content: String(m.receivedAt || '').slice(5, 16).replace('T', ' ') },
     { key: 'c', content: <Lozenge>{m.channel}{m.simulated ? ' (test)' : ''}</Lozenge> },
-    { key: 'f', content: m.senderName },
+    { key: 'f', content: m.senderId && m.channel !== 'email' && m.senderId !== m.senderName ? `${m.senderName} (ID ${m.senderId})` : m.senderName },
     { key: 'x', content: String(m.transcript ? `🎤 ${m.transcript}` : m.text || '').slice(0, 140) },
     { key: 'a', content: m.analysis ? m.analysis.type.replace('_', ' ') : '-' },
     { key: 'r', content: <Lozenge appearance={m.status === 'error' ? 'removed' : m.status === 'done' ? 'success' : 'default'}>{m.error ? `error: ${m.error}` : m.result || m.status}</Lozenge> },
