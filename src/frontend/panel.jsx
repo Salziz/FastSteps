@@ -22,7 +22,7 @@ const QuotePanel = () => {
   };
 
   if (!data) return <Spinner label="Loading quotes" />;
-  const { request, quotes, bestId, delivery } = data;
+  const { request, quotes, bestId, split, delivery } = data;
 
   if (!request) {
     return (
@@ -37,7 +37,7 @@ const QuotePanel = () => {
   const quoteRows = quotes.map((q) => ({
     key: q.id,
     cells: [
-      { key: 's', content: <Inline space="space.050"><Text>{q.supplierName}</Text>{q.id === bestId ? <Lozenge appearance="success">Best</Lozenge> : null}</Inline> },
+      { key: 's', content: <Inline space="space.050"><Text>{q.supplierName}</Text>{q.id === bestId ? <Lozenge appearance="success">Best single supplier</Lozenge> : null}</Inline> },
       { key: 't', content: naira(q.total) },
       { key: 'c', content: `${q.covered}/${q.of}` },
       { key: 'd', content: q.deliveryDate || '-' },
@@ -59,6 +59,11 @@ const QuotePanel = () => {
       ) : (
         <Text>{request.rfqSentTo && request.rfqSentTo.length ? `Waiting for replies from ${request.rfqSentTo.join(', ')}.` : 'No quotes yet. Send the request to your suppliers.'}</Text>
       )}
+      {split && request.status === 'collecting quotes' ? (
+        <SectionMessage appearance="discovery" title={`Split the order and save ${naira(split.saving)}`}>
+          <Text>{`${split.lines.map((l) => `${l.item} from ${l.supplierName} at ${naira(l.unitPrice)}`).join('; ')}. Total ${naira(split.total)} versus ${naira(split.total + split.saving)} from ${split.versus} alone.`}</Text>
+        </SectionMessage>
+      ) : null}
       {delivery ? <Text>{delivery.delivered ? `Delivered ${delivery.deliveredOn} (${delivery.onTime ? 'on time' : 'late'}).` : `Delivery promised ${delivery.promisedDate || 'with no date'} by ${delivery.supplierName}.${delivery.chaseCount ? ` Chased ${delivery.chaseCount} time(s).` : ''}`}</Text> : null}
       <Inline space="space.100">
         {request.status === 'collecting quotes' ? <Button appearance="primary" isDisabled={!!busy} onClick={() => run('sendRfq', 'rfq')}>Send request for quotes</Button> : null}

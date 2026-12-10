@@ -83,11 +83,11 @@ exports.actionFindSuppliers = async (payload) => {
 exports.actionGetQuotes = async (payload) => {
   const key = issueFrom(payload);
   if (!key) return 'Which purchase request? Give me the Jira key, like FS-12.';
-  const { request, quotes, best, fastest } = await svc.compareQuotes(key);
+  const { request, quotes, best, fastest, split } = await svc.compareQuotes(key);
   if (!request) return `${key} is not a purchase request yet. I can turn it into one: ask me to send requests for quotes.`;
   if (!quotes.length) return `${key}: no quotes yet. Requests for quotes went to: ${request.rfqSentTo.join(', ') || 'nobody yet'}.`;
   const rows = quotes.map((q) => `${q.supplierName}: ${formatNaira(q.total)} for ${q.covered}/${q.of} items, delivery ${q.deliveryDate || 'not stated'}; above-market items: ${q.lines.filter((l) => l.verdict === 'high').map((l) => l.name).join(', ') || 'none'}`);
-  return `${key} (${request.items.length} items, status ${request.status}):\n${rows.join('\n')}\nCheapest full quote: ${best ? best.supplierName : 'n/a'}. Fastest: ${fastest ? `${fastest.supplierName} (${fastest.deliveryDate})` : 'n/a'}.`;
+  return `${key} (${request.items.length} items, status ${request.status}):\n${rows.join('\n')}\nCheapest full quote: ${best ? best.supplierName : 'n/a'}. Fastest: ${fastest ? `${fastest.supplierName} (${fastest.deliveryDate})` : 'n/a'}.${split ? `\nSplit order option: ${split.lines.map((l) => `${l.item} from ${l.supplierName}`).join(', ')} = ${formatNaira(split.total)}, saving ${formatNaira(split.saving)} versus ${split.versus}.` : ''}`;
 };
 
 exports.actionSendRfq = async (payload) => {
@@ -125,9 +125,9 @@ const resolver = new Resolver();
 
 resolver.define('issueView', async ({ payload, context }) => {
   const key = payload.issueKey || (context.extension && context.extension.issue && context.extension.issue.key);
-  const { request, quotes, best } = await svc.compareQuotes(key);
+  const { request, quotes, best, split } = await svc.compareQuotes(key);
   const delivery = await store.get(`delivery:${key}`);
-  return { issueKey: key, request, quotes, bestId: best && best.id, delivery };
+  return { issueKey: key, request, quotes, bestId: best && best.id, split, delivery };
 });
 resolver.define('makeRequest', async ({ payload }) => svc.requestFromIssue(payload.issueKey));
 resolver.define('sendRfq', async ({ payload }) => svc.sendRfq(payload.issueKey));

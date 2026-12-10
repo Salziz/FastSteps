@@ -83,3 +83,16 @@ test('normalize handles Telegram, WhatsApp and email payloads', () => {
   assert.equal(em[0].senderId, 'kemi@shop.ng');
   assert.match(em[0].text, /FS-3/);
 });
+
+test('splitOrder finds savings across suppliers', () => {
+  const { splitOrder } = require('../src/lib/match');
+  const items = [{ name: 'A4 paper', quantity: 40 }, { name: 'gloves', quantity: 10 }];
+  const quotes = [
+    { supplierId: 'a', supplierName: 'A', covered: 2, total: 40 * 9600 + 10 * 7900, lines: [{ requestItem: 'A4 paper', unitPrice: 9600 }, { requestItem: 'gloves', unitPrice: 7900 }] },
+    { supplierId: 'b', supplierName: 'B', covered: 1, total: 6400 * 10, lines: [{ requestItem: 'gloves', unitPrice: 6400 }] },
+  ];
+  const s = splitOrder(items, quotes);
+  assert.equal(s.saving, 15000);
+  assert.deepEqual(s.suppliers.sort(), ['A', 'B']);
+  assert.equal(splitOrder(items, [quotes[0]]), null);
+});

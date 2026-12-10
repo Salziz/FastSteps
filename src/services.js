@@ -5,7 +5,7 @@ const ai = require('./lib/ai');
 const jira = require('./lib/atlassian');
 const msg = require('./lib/messaging');
 const { benchmark, judge } = require('./lib/benchmark');
-const { pickRequest, matchLines, quoteTotal, rankQuotes } = require('./lib/match');
+const { pickRequest, matchLines, quoteTotal, rankQuotes, splitOrder } = require('./lib/match');
 const { slugify, similarity, formatNaira } = require('./lib/text');
 
 const { adf } = jira;
@@ -144,7 +144,8 @@ async function recordQuote({ issueKey, supplier, lines, deliveryDate, channel, r
 async function compareQuotes(issueKey) {
   const request = await getRequest(issueKey);
   const quotes = rankQuotes(await listQuotes(issueKey));
-  return { request, quotes, best: quotes[0] || null, fastest: [...quotes].filter((q) => q.deliveryDate).sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate))[0] || null };
+  const split = request && quotes.length > 1 ? splitOrder(request.items, quotes) : null;
+  return { request, quotes, split, best: quotes[0] || null, fastest: [...quotes].filter((q) => q.deliveryDate).sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate))[0] || null };
 }
 
 async function approveQuote(issueKey, supplierIdOrName) {

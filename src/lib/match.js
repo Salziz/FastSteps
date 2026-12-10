@@ -39,4 +39,23 @@ function rankQuotes(quotes) {
   return [...quotes].sort((a, b) => (b.covered - a.covered) || (a.total - b.total) || String(a.deliveryDate || '9').localeCompare(String(b.deliveryDate || '9')));
 }
 
-module.exports = { pickRequest, matchLines, quoteTotal, rankQuotes };
+// Cheapest supplier per item. Returns null unless splitting beats the best single full quote.
+function splitOrder(requestItems, quotes) {
+  const lines = [];
+  for (const it of requestItems) {
+    let best = null;
+    for (const q of quotes) {
+      const l = q.lines.find((x) => x.requestItem === it.name && x.unitPrice);
+      if (l && (!best || l.unitPrice < best.unitPrice)) best = { item: it.name, supplierId: q.supplierId, supplierName: q.supplierName, unitPrice: l.unitPrice, quantity: it.quantity || 1 };
+    }
+    if (!best) return null; // some item has no price at all
+    lines.push({ ...best, cost: best.unitPrice * best.quantity });
+  }
+  const total = lines.reduce((a, l) => a + l.cost, 0);
+  const full = quotes.filter((q) => q.covered === requestItems.length).sort((a, b) => a.total - b.total)[0];
+  const suppliers = [...new Set(lines.map((l) => l.supplierName))];
+  if (suppliers.length < 2 || !full || full.total - total <= 0) return null;
+  return { lines, total, suppliers, saving: full.total - total, versus: full.supplierName };
+}
+
+module.exports = { pickRequest, matchLines, quoteTotal, rankQuotes, splitOrder };
