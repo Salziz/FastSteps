@@ -118,7 +118,7 @@ async function sendRfq(issueKey) {
   }
   request.rfqSentTo = [...new Set([...(request.rfqSentTo || []), ...results.map((r) => r.supplier)])];
   await store.set(`request:${issueKey}`, request);
-  await jira.comment(issueKey, adf.p(`Request for quotes sent to ${results.length} supplier(s): ${results.map((r) => `${r.supplier} (${r.channel}${r.sent ? '' : ', not delivered'})`).join(', ') || 'none. Add suppliers on the FastSteps Desk page.'}`));
+  await jira.comment(issueKey, adf.p(`Request for quotes sent to ${results.length} supplier(s): ${results.map((r) => `${r.supplier} (${r.channel}${r.sent ? '' : `, not delivered: ${r.note || 'unknown'}`})`).join(', ') || 'none. Add suppliers on the FastSteps Desk page.'}`));
   return { issueKey, suppliers: results };
 }
 
@@ -230,6 +230,10 @@ async function scorecard(supplierId) {
 async function processMessage(m) {
   const log = { ...m, status: 'received' };
   const logKey = store.tkey('msg', m.id);
+  const reply = async (text) => {
+    const r = await msg.send(m.channel, m.chatId, text);
+    if (!r.ok) log.result = `${log.result || ''} (reply not sent: ${r.error || r.skipped || 'unknown'})`;
+  };
   await store.set(logKey, log);
   try {
     if (m.audio && !m.text) {
@@ -247,7 +251,7 @@ async function processMessage(m) {
       const saved = [];
       for (const it of a.items.filter((i) => i.unitPrice)) saved.push(await addPrice({ item: it.name, unit: it.unit, unitPrice: it.unitPrice, city: a.city, source: 'runner' }));
       log.result = `logged ${saved.length} market price(s)`;
-      if (saved.length) await msg.send(m.channel, m.chatId, `Logged ${saved.length} price(s): ${saved.map((s) => `${s.item} ${formatNaira(s.unitPrice)}`).join(', ')}. Thank you!`);
+      if (saved.length) await reply(`Logged ${saved.length} price(s): ${saved.map((s) => `${s.item} ${formatNaira(s.unitPrice)}`).join(', ')}. Thank you!`);
     } else if (role === 'supplier' && /\bdeliver(ed)?\b/i.test(m.text) && a.type !== 'supplier_quote') {
       const key = a.ref || (((await store.get(`openrfq:${contact.refId}`)) || [])[0] || {}).issueKey;
       const d = key ? await markDelivered(key, `Supplier said: "${m.text.slice(0, 200)}"`) : null;
@@ -260,7 +264,7 @@ async function processMessage(m) {
       if (issueKey && lines.length && (await getRequest(issueKey))) {
         const q = await recordQuote({ issueKey, supplier, lines, deliveryDate: a.deliveryDate, channel: m.channel, raw: m.text });
         log.result = `quote recorded on ${issueKey}`;
-        await msg.send(m.channel, m.chatId, `Thank you ${supplier.name}. Your quote for ${issueKey} is recorded: ${formatNaira(q.total)} for ${q.covered} of ${q.of} items.`);
+        await reply(`Thank you ${supplier.name}. Your quote for ${issueKey} is recorded: ${formatNaira(q.total)} for ${q.covered} of ${q.of} items.`);
       } else {
         for (const l of lines) await addPrice({ item: l.name, unit: l.unit, unitPrice: l.unitPrice, city: a.city, source: 'network', supplierId: supplier.id });
         log.result = lines.length ? 'prices saved, no open request matched' : 'supplier message, nothing to record';
@@ -270,7 +274,7 @@ async function processMessage(m) {
       if (!contact) await store.set(store.contactKey(m.channel, m.senderId), { role: 'client', refId: m.senderName });
       log.result = `created ${req.issueKey}`;
       log.issueKey = req.issueKey;
-      await msg.send(m.channel, m.chatId, `Thanks ${m.senderName}, we have your request (${req.issueKey}, ${req.items.length} item(s)). We'll come back with the best quote.`);
+      await reply(`Thanks ${m.senderName}, we have your request (${req.issueKey}, ${req.items.length} item(s)). We'll come back with the best quote.`);
     } else {
       log.result = 'no action';
     }

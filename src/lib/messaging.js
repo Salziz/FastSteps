@@ -10,7 +10,12 @@ async function send(channel, chatId, text) {
       const res = await api.fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text }),
       });
-      return { ok: res.ok, channel };
+      if (!res.ok) {
+        const why = await res.text().catch(() => '');
+        console.error('telegram send failed', res.status, why.slice(0, 300));
+        return { ok: false, channel, status: res.status, error: `Telegram ${res.status}: ${why.slice(0, 120)}` };
+      }
+      return { ok: true, channel };
     }
     if (channel === 'whatsapp' && process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID) {
       const res = await api.fetch(`${WA}/${process.env.WHATSAPP_PHONE_ID}/messages`, {
@@ -18,7 +23,12 @@ async function send(channel, chatId, text) {
         headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ messaging_product: 'whatsapp', to: chatId, type: 'text', text: { body: text } }),
       });
-      return { ok: res.ok, channel, status: res.status };
+      if (!res.ok) {
+        const why = await res.text().catch(() => '');
+        console.error('whatsapp send failed', res.status, why.slice(0, 300));
+        return { ok: false, channel, status: res.status, error: `WhatsApp ${res.status}: ${why.slice(0, 120)}` };
+      }
+      return { ok: true, channel, status: res.status };
     }
     if (channel === 'email' && process.env.EMAIL_SEND_URL) {
       const res = await api.fetch(process.env.EMAIL_SEND_URL, {
@@ -32,6 +42,7 @@ async function send(channel, chatId, text) {
     console.error('send failed', channel, e.message);
     return { ok: false, channel, error: e.message };
   }
+  console.warn('send skipped, channel not configured:', channel);
   return { ok: false, channel, skipped: 'channel not configured' };
 }
 
