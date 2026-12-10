@@ -7,7 +7,7 @@ const WA = 'https://graph.facebook.com/v21.0';
 async function send(channel, chatId, text) {
   try {
     if (channel === 'telegram' && process.env.TELEGRAM_BOT_TOKEN) {
-      const res = await api.fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      const res = await api.fetch(`https://api.telegram.org/bot${String(process.env.TELEGRAM_BOT_TOKEN).trim()}/sendMessage`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text }),
       });
       if (!res.ok) {
@@ -50,7 +50,7 @@ async function send(channel, chatId, text) {
 async function downloadAudio(audio) {
   if (!audio) return null;
   if (audio.kind === 'telegram' && process.env.TELEGRAM_BOT_TOKEN) {
-    const tok = process.env.TELEGRAM_BOT_TOKEN;
+    const tok = String(process.env.TELEGRAM_BOT_TOKEN).trim();
     const meta = await (await api.fetch(`https://api.telegram.org/bot${tok}/getFile?file_id=${encodeURIComponent(audio.fileId)}`)).json();
     if (!meta.ok) return null;
     const res = await api.fetch(`https://api.telegram.org/file/bot${tok}/${meta.result.file_path}`);
