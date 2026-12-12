@@ -34,6 +34,13 @@ async function saveSupplier(s) {
   return supplier;
 }
 
+// New supplier from a message. If one with the same name exists, add this contact to it instead of replacing it.
+async function autoSupplier(m) {
+  const field = m.channel === 'whatsapp' ? 'whatsapp' : m.channel;
+  const existing = await store.get(`supplier:${slugify(m.senderName)}`);
+  return saveSupplier({ ...(existing || { name: m.senderName }), [field]: m.senderId });
+}
+
 async function findSupplierByName(name) {
   const all = await listSuppliers();
   let best = null; let score = 0;
@@ -268,8 +275,15 @@ async function processMessage(m) {
       const key = a.ref || (((await store.get(`openrfq:${contact.refId}`)) || [])[0] || {}).issueKey;
       const d = key ? await markDelivered(key, `Supplier said: "${m.text.slice(0, 200)}"`) : null;
       log.result = d ? `marked ${key} delivered` : 'delivery note, no matching order';
+    } else if (a.type === 'client_request' && a.items.length && !a.items.some((i) => i.unitPrice)) {
+      // A request with no prices is a purchase request, even from someone we also buy from.
+      const req = await createRequest({ clientName: m.senderName, channel: m.channel, chatId: m.chatId, items: a.items, neededBy: a.neededBy, city: a.city, sourceText: m.text });
+      if (!contact) await store.set(store.contactKey(m.channel, m.senderId), { role: 'client', refId: m.senderName });
+      log.result = `created ${req.issueKey}`;
+      log.issueKey = req.issueKey;
+      await reply(`Thanks ${m.senderName}, we have your request (${req.issueKey}, ${req.items.length} item(s)). We'll come back with the best quote.`);
     } else if (role === 'supplier' || a.type === 'supplier_quote') {
-      const supplier = role === 'supplier' ? await store.get(`supplier:${contact.refId}`) : await saveSupplier({ name: m.senderName, [m.channel === 'whatsapp' ? 'whatsapp' : m.channel]: m.senderId });
+      const supplier = role === 'supplier' ? await store.get(`supplier:${contact.refId}`) : await autoSupplier(m);
       const open = (await store.get(`openrfq:${supplier.id}`)) || [];
       const issueKey = pickRequest({ ref: a.ref, openRequests: open });
       const lines = a.items.filter((i) => i.unitPrice).map((i) => ({ name: i.name, unit: i.unit, unitPrice: i.unitPrice }));

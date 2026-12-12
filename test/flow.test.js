@@ -99,4 +99,11 @@ test('full procurement flow', async () => {
   const em = await send('email', 'sales@garki-demo.ng', 'Garki General Stores', 'Re: FS-1 A4 paper 9,750 per carton, tissue 4,350 per pack, gloves 6,900 per box. Delivery Monday.');
   assert.equal(em.status, 'done', em.error);
   assert.ok(calls.sent.length > 5);
+
+  // A known supplier can also place a purchase request (no prices in it).
+  const sr = await send('whatsapp', '2348000000001', 'Wuse Office Mart', 'Hi, we need 20 packs of tissue and 5 cartons of A4 paper by Monday');
+  assert.match(sr.result, /^created FS-\d+/, sr.error || sr.result);
+  // ...and that doesn't wipe their supplier record.
+  const wuse2 = await store.get('supplier:wuse-office-mart');
+  assert.ok(wuse2 && wuse2.whatsapp, JSON.stringify(wuse2));
 });

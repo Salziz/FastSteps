@@ -73,10 +73,13 @@ async function analyzeMessage({ text, roleHint, today = new Date().toISOString()
   if (!text || !text.trim()) return { type: 'other', items: [], summary: '(empty message)', engine: 'none' };
   if (!hasKey()) return ruleAnalyze(text, roleHint, today);
   try {
-    const hint = roleHint ? `The sender is a known ${roleHint}.` : 'The sender is not yet known.';
+    const hint = roleHint ? `The sender is a known ${roleHint}, but anyone can also send a purchase request, so classify by what the message says.` : 'The sender is not yet known.';
     const out = await chatJson(SYSTEM, `Today is ${today}. ${hint}\n\nMessage:\n${text}`);
     const items = pricesAreInText(Array.isArray(out.items) ? out.items : [], text);
-    return { type: out.type || 'other', items, deliveryDate: out.deliveryDate || null, neededBy: out.neededBy || null, city: out.city || null, ref: out.ref || rules.extractRef(text), summary: out.summary || '', engine: 'ai' };
+    let type = out.type || 'other';
+    // A "quote" with no prices that asks for goods is really a purchase request.
+    if (type === 'supplier_quote' && !items.some((i) => i.unitPrice) && /\b(need|want|require|request|buy|order)\b/i.test(text)) type = 'client_request';
+    return { type, items, deliveryDate: out.deliveryDate || null, neededBy: out.neededBy || null, city: out.city || null, ref: out.ref || rules.extractRef(text), summary: out.summary || '', engine: 'ai' };
   } catch (e) {
     console.error('AI analyze failed, using rules', e.message);
     return { ...ruleAnalyze(text, roleHint, today), aiError: e.message };
