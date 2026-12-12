@@ -18,9 +18,9 @@ async function send(channel, chatId, text) {
       return { ok: true, channel };
     }
     if (channel === 'whatsapp' && process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID) {
-      const res = await api.fetch(`${WA}/${process.env.WHATSAPP_PHONE_ID}/messages`, {
+      const res = await api.fetch(`${WA}/${String(process.env.WHATSAPP_PHONE_ID).replace(/\D/g, "")}/messages`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${String(process.env.WHATSAPP_TOKEN).trim()}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ messaging_product: 'whatsapp', to: chatId, type: 'text', text: { body: text } }),
       });
       if (!res.ok) {
