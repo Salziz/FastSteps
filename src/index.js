@@ -39,6 +39,12 @@ exports.inbound = async (req) => {
   if (!secretOk(q1(req, 'key') || tgSecret)) return json(401, { error: 'unauthorised' });
   let body;
   try { body = JSON.parse(req.body || '{}'); } catch (e) { return json(400, { error: 'invalid JSON' }); }
+  if (channel === 'whatsapp') {
+    // Delivery receipts: log failures so `forge logs` shows why a reply never arrived.
+    for (const e of body.entry || []) for (const c of e.changes || []) for (const st of (c.value && c.value.statuses) || []) {
+      if (st.status === 'failed') console.error('whatsapp delivery failed to', st.recipient_id, JSON.stringify(st.errors || []).slice(0, 400));
+    }
+  }
   const messages = normalize(channel, body);
   if (messages.length) await queue.push(messages.map((m) => ({ body: { message: m } })));
   return json(200, { ok: true, queued: messages.length }); // answer fast; Telegram and Meta retry slow webhooks
