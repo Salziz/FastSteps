@@ -28,9 +28,12 @@ function secretOk(given) {
 exports.inbound = async (req) => {
   const channel = q1(req, 'ch');
   // WhatsApp webhook verification handshake
-  if (req.method === 'GET' && q1(req, 'hub.mode') === 'subscribe') {
-    if (q1(req, 'hub.verify_token') === process.env.WHATSAPP_VERIFY_TOKEN) return { statusCode: 200, headers: { 'Content-Type': ['text/plain'] }, body: q1(req, 'hub.challenge') || '' };
-    return json(403, { error: 'bad verify token' });
+  if (String(req.method || '').toUpperCase() === 'GET' && q1(req, 'hub.mode') === 'subscribe') {
+    const want = String(process.env.WHATSAPP_VERIFY_TOKEN || '').trim();
+    const given = String(q1(req, 'hub.verify_token') || '').trim();
+    if (want && given === want) return { statusCode: 200, headers: { 'Content-Type': ['text/plain'] }, body: q1(req, 'hub.challenge') || '' };
+    console.warn('whatsapp verify failed:', want ? 'token mismatch' : 'WHATSAPP_VERIFY_TOKEN not set');
+    return json(403, { error: want ? 'bad verify token' : 'WHATSAPP_VERIFY_TOKEN not set' });
   }
   const tgSecret = req.headers && (req.headers['x-telegram-bot-api-secret-token'] || [])[0];
   if (!secretOk(q1(req, 'key') || tgSecret)) return json(401, { error: 'unauthorised' });
